@@ -37,7 +37,7 @@ std::string to_std_string(const v8::Local<v8::String> &v8str)
 {
   v8::Isolate *isolate = v8::Isolate::GetCurrent();
   std::string str(v8str->Utf8Length(isolate), ' ');
-  v8str->WriteUtf8(isolate, &str[0]);
+  v8str->WriteUtf8(isolate, &str[0], str.size());
   return str;
 }
 
@@ -150,11 +150,11 @@ public:
         auto array = New<v8::Array>(match.matchIndexes->size());
         for (size_t i = 0; i < array->Length(); i++)
         {
-          array->Set(context, i, New(match.matchIndexes->at(i)));
+          array->Set(context, i, New(match.matchIndexes->at(i))).Check();
         }
         Set(obj, matchIndexesKey, array);
       }
-      result->Set(context, result_count++, obj);
+      result->Set(context, result_count++, obj).Check();
     }
     info.GetReturnValue().Set(result);
   }
@@ -228,4 +228,11 @@ private:
 
 void Init(v8::Local<v8::Object> exports) { Matcher::Init(exports); }
 
-NODE_MODULE(addon, Init)
+static void addon_chevron_register(
+    v8::Local<v8::Object> exports,
+    v8::Local<v8::Value> module,
+    v8::Local<v8::Context> context,
+    void* priv) {
+  Init(exports);
+}
+NODE_MODULE_CONTEXT_AWARE(addon, addon_chevron_register)
